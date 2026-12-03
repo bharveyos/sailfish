@@ -45,7 +45,8 @@ EFI_STATUS get_mmap(EFI_MEMORY_DESCRIPTOR **memoryMap, KERNEL_SETTINGS *kernelSe
 		Print(L"Failed to create kernel stack allocation \n");
 		return status;
 	}
-	asm volatile("mov %0, %%rsi\n\t" ::"a"(stack_base) : "%rsi");
+
+	// asm volatile("mov %0, %%rsi\n\t" ::"a"(stack_top) : "%rsi");
 	// Get the memory map for real
 	status = uefi_call_wrapper(BS->GetMemoryMap, 5, &memoryMapSize, tempMap, memoryMapKey, &descriptorSize,
 							   &descriptorVersion);
