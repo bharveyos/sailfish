@@ -74,10 +74,10 @@ efi_main(EFI_HANDLE imageHandle, EFI_SYSTEM_TABLE *systemTable)
 	kernelSettings->mmap_desc_size = (*kernelSettings).mmap_desc_size;
 	kernelSettings->x86_64.acpi_ptr = (UINT64)acpi;
 
-	typedef void (*kernel_entry_t)(KERNEL_SETTINGS *);
+	typedef void (*kernel_entry_t)(KERNEL_SETTINGS *, UINT64);
 	kernel_entry_t entry = (kernel_entry_t)kernelEntryPoint;
 	Print(L"Entering Kernel\n");
-	entry(kernelSettings);
+	entry(kernelSettings, kernelSettings->stack_top_addr);
 	Print(L"Kernel returned unexpectedly\n");
 
 	status = exit_boot_services(imageHandle, mmapKey);

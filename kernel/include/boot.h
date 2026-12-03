@@ -72,6 +72,9 @@ typedef struct
 	uint64_t mmap_size;
 	uint64_t mmap_desc_size;
 
+	uint64_t stack_base_addr;
+	uint64_t stack_top_addr;
+
 	union
 	{
 		uint64_t acpi_ptr;

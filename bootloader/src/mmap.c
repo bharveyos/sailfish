@@ -5,6 +5,8 @@
 #include <mmap.h>
 
 #define EFI_PAGE_SIZE 4096
+#define KERNEL_STACK_PAGES 16
+#define THREE_GB_BARRIER 0xBFFFFFFF
 
 EFI_STATUS get_mmap(EFI_MEMORY_DESCRIPTOR **memoryMap, KERNEL_SETTINGS *kernelSettings, UINTN *memoryMapKey)
 {
@@ -14,6 +16,7 @@ EFI_STATUS get_mmap(EFI_MEMORY_DESCRIPTOR **memoryMap, KERNEL_SETTINGS *kernelSe
 	UINT32	   descriptorVersion;
 
 	EFI_MEMORY_DESCRIPTOR *tempMap = NULL;
+	EFI_PHYSICAL_ADDRESS   stack_base = THREE_GB_BARRIER;
 
 	// First call to get the correct buffer size
 	status =
@@ -35,6 +38,14 @@ EFI_STATUS get_mmap(EFI_MEMORY_DESCRIPTOR **memoryMap, KERNEL_SETTINGS *kernelSe
 		return status;
 	}
 
+	status =
+		uefi_call_wrapper(BS->AllocatePages, 4, AllocateMaxAddress, EfiLoaderData, KERNEL_STACK_PAGES, &stack_base);
+	if (EFI_ERROR(status))
+	{
+		Print(L"Failed to create kernel stack allocation \n");
+		return status;
+	}
+	asm volatile("mov %0, %%rsi\n\t" ::"a"(stack_base) : "%rsi");
 	// Get the memory map for real
 	status = uefi_call_wrapper(BS->GetMemoryMap, 5, &memoryMapSize, tempMap, memoryMapKey, &descriptorSize,
 							   &descriptorVersion);
@@ -48,6 +59,8 @@ EFI_STATUS get_mmap(EFI_MEMORY_DESCRIPTOR **memoryMap, KERNEL_SETTINGS *kernelSe
 	*memoryMap = tempMap;
 	kernelSettings->mmap_size = memoryMapSize;
 	kernelSettings->mmap_desc_size = descriptorSize;
+	kernelSettings->stack_base_addr = stack_base;
+	kernelSettings->stack_top_addr = stack_base + (KERNEL_STACK_PAGES * 4096);
 
 	print_memory_info(kernelSettings, *memoryMap);
 	return EFI_SUCCESS;
@@ -84,5 +97,6 @@ EFI_STATUS print_memory_info(KERNEL_SETTINGS *kernelSettings, EFI_MEMORY_DESCRIP
 	Print(L"Memory map descriptor size: %d\n", (*kernelSettings).mmap_desc_size);
 	totalMemory = get_usable_memory(memoryMap, (*kernelSettings).mmap_size, (*kernelSettings).mmap_desc_size);
 	Print(L"Total usable RAM: %lu bytes (%lu MB)\n", totalMemory, totalMemory / 1024 / 1024);
+	Print(L"Kernel RSP located at 0x%x\n", kernelSettings->stack_base_addr);
 	return EFI_SUCCESS;
 }
