@@ -3,8 +3,10 @@
 #include "debug.h"
 #include "gdt.h"
 #include "idt.h"
+#include "keyboard.h"
 #include "pmm.h"
 #include "screen.h"
+#include "shell.h"
 #include "vga.h"
 #include <stdint.h>
 
@@ -26,7 +28,6 @@ int kernel_main(KERNEL_SETTINGS *settings)
 	idt_init();
 	kprint("Sailfish kernel at %p to %p\n", start, end);
 	kprint("We are printing from kernel\n");
-	kerror("AHHHH Panicccc!\n");
 	kprint("Kernel memory initialized starting at: %p\n", start);
 	kprint("Kernel memory initialized ending at: %p\n", end);
 	kprint("Total cpu cores: %d\n", settings->num_cores);
@@ -35,6 +36,11 @@ int kernel_main(KERNEL_SETTINGS *settings)
 		pmm_debug();
 	else
 		kerror("PMM FAIL: could not initialize from UEFI memory map\n");
+
+	if (keyboard_init())
+		shell_run();
+	else
+		kerror("PS/2 keyboard initialization failed\n");
 
 	for (;;)
 		__asm__ volatile("hlt");

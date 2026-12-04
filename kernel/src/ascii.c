@@ -133,6 +133,84 @@ void draw_string(uint32_t *fb, uint32_t scanline, int x, int y, const char *str,
 	}
 }
 
+enum
+{
+	CONSOLE_MARGIN = 16,
+	CONSOLE_CELL_WIDTH = 8,
+	CONSOLE_LINE_HEIGHT = 10
+};
+
+void console_newline(uint32_t last_line)
+{
+	kprint_x = 0;
+	if ((uint32_t)kprint_y < last_line)
+	{
+		kprint_y += CONSOLE_LINE_HEIGHT;
+		return;
+	}
+
+	for (uint32_t row = CONSOLE_MARGIN; row < last_line; ++row)
+	{
+		uint64_t dest = (uint64_t)row * scanline;
+		uint64_t source = dest + (uint64_t)CONSOLE_LINE_HEIGHT * scanline;
+		for (uint32_t col = CONSOLE_MARGIN; col < width; ++col)
+			fb[dest + col] = fb[source + col];
+	}
+	for (uint32_t row = last_line; row < last_line + CONSOLE_LINE_HEIGHT; ++row)
+		for (uint32_t col = CONSOLE_MARGIN; col < width; ++col)
+			fb[(uint64_t)row * scanline + col] = BACKGROUND_BLACK;
+}
+
+void kputc(char c)
+{
+	if (!fb || width < CONSOLE_MARGIN + CONSOLE_CELL_WIDTH || width > scanline ||
+		height < CONSOLE_MARGIN + CONSOLE_LINE_HEIGHT)
+		return;
+
+	uint32_t line_width = (width - CONSOLE_MARGIN) / CONSOLE_CELL_WIDTH * CONSOLE_CELL_WIDTH;
+	uint32_t last_line =
+		CONSOLE_MARGIN + (height - CONSOLE_MARGIN - CONSOLE_LINE_HEIGHT) / CONSOLE_LINE_HEIGHT * CONSOLE_LINE_HEIGHT;
+	if ((uint32_t)kprint_y > last_line)
+		kprint_y = (int)last_line;
+
+	if (c == '\n')
+	{
+		console_newline(last_line);
+		return;
+	}
+	if (c == '\b')
+	{
+		if (kprint_x >= CONSOLE_CELL_WIDTH)
+			kprint_x -= CONSOLE_CELL_WIDTH;
+		else if (kprint_y >= CONSOLE_MARGIN + CONSOLE_LINE_HEIGHT)
+		{
+			kprint_y -= CONSOLE_LINE_HEIGHT;
+			kprint_x = line_width - CONSOLE_CELL_WIDTH;
+		}
+		else
+			return;
+
+		uint64_t cell = (uint64_t)kprint_y * scanline + CONSOLE_MARGIN + kprint_x;
+		for (unsigned row = 0; row < CONSOLE_LINE_HEIGHT; ++row)
+			for (unsigned col = 0; col < CONSOLE_CELL_WIDTH; ++col)
+				fb[cell + (uint64_t)row * scanline + col] = BACKGROUND_BLACK;
+		return;
+	}
+	if (c < ' ' || c > '~')
+		return;
+
+	if (kprint_x >= line_width)
+		console_newline(last_line);
+	draw_char(fb, scanline, CONSOLE_MARGIN + kprint_x, kprint_y, c, FOREGROUND_WHITE);
+	kprint_x += CONSOLE_CELL_WIDTH;
+}
+
+static void print_text(const char *text)
+{
+	while (*text)
+		kputc(*text++);
+}
+
 void kprint(const char *str, ...)
 {
 	va_list args;
@@ -141,8 +219,7 @@ void kprint(const char *str, ...)
 	{
 		if (*str == '\n')
 		{
-			kprint_x = 0;
-			kprint_y += 10;
+			kputc('\n');
 			++str;
 			continue;
 		}
@@ -168,8 +245,7 @@ void kprint(const char *str, ...)
 						tmp /= 10;
 					}
 				}
-				draw_string(fb, scanline, 16 + kprint_x, kprint_y, &num_buffer[n], FOREGROUND_WHITE);
-				kprint_x += 8 * (20 - n);
+				print_text(&num_buffer[n]);
 				++str;
 			}
 			else if (*str == 'x')
@@ -192,8 +268,7 @@ void kprint(const char *str, ...)
 						tmp >>= 4;
 					}
 				}
-				draw_string(fb, scanline, 16 + kprint_x, kprint_y, &hex_buffer[n], FOREGROUND_WHITE);
-				kprint_x += 8 * (16 - n);
+				print_text(&hex_buffer[n]);
 				++str;
 			}
 			else if (*str == 'p')
@@ -208,16 +283,13 @@ void kprint(const char *str, ...)
 					ptr_buffer[2 + i] = hex_digits[(ptr >> (4 * (15 - i))) & 0xF];
 				}
 				ptr_buffer[18] = 0;
-				draw_string(fb, scanline, 16 + kprint_x, kprint_y, ptr_buffer, FOREGROUND_WHITE);
-				kprint_x += 8 * 18;
+				print_text(ptr_buffer);
 				++str;
 			}
 		}
 		else
 		{
-			draw_char(fb, scanline, 16 + kprint_x, kprint_y, *str, VGA_COLOR(FOREGROUND_WHITE, BACKGROUND_GREEN));
-			kprint_x += 8;
-			++str;
+			kputc(*str++);
 		}
 	}
 	va_end(args);
