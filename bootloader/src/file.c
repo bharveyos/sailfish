@@ -77,9 +77,14 @@ EFI_STATUS load_elf_segment(EFI_FILE *kernelImg, EFI_PHYSICAL_ADDRESS segmentOff
 	EFI_STATUS			 status;
 	VOID				*segmentBuffer = NULL;
 	UINTN				 bufferReadSize = 0;
-	UINTN				 segmentPageCount = EFI_SIZE_TO_PAGES(segmentSize);
+	UINTN				 segmentPageCount = EFI_SIZE_TO_PAGES(segmentMemSize);
 	EFI_PHYSICAL_ADDRESS zeroFillStart = 0;
 	UINTN				 zeroFillCount = 0;
+
+	if (segmentSize > segmentMemSize)
+		return EFI_LOAD_ERROR;
+	if (!segmentMemSize)
+		return EFI_SUCCESS;
 
 	status = uefi_call_wrapper(kernelImg->SetPosition, 2, kernelImg, segmentOffset);
 	if (EFI_ERROR(status))
@@ -101,11 +106,14 @@ EFI_STATUS load_elf_segment(EFI_FILE *kernelImg, EFI_PHYSICAL_ADDRESS segmentOff
 	{
 		bufferReadSize = segmentSize;
 		status = uefi_call_wrapper(BS->AllocatePool, 3, EfiLoaderData, bufferReadSize, (VOID **)&segmentBuffer);
-		status = uefi_call_wrapper(kernelImg->Read, 3, kernelImg, &bufferReadSize, (VOID *)segmentBuffer);
 		if (EFI_ERROR(status))
+			return status;
+		status = uefi_call_wrapper(kernelImg->Read, 3, kernelImg, &bufferReadSize, (VOID *)segmentBuffer);
+		if (EFI_ERROR(status) || bufferReadSize != segmentSize)
 		{
 			Print(L"Failed to read kernel segment: %r\n", status);
-			return status;
+			uefi_call_wrapper(BS->FreePool, 1, segmentBuffer);
+			return EFI_LOAD_ERROR;
 		}
 		status = uefi_call_wrapper(BS->CopyMem, 3, destAddress, segmentBuffer, segmentSize);
 		status = uefi_call_wrapper(BS->FreePool, 1, segmentBuffer);
@@ -177,6 +185,8 @@ EFI_STATUS load_kernel_image(EFI_HANDLE image, CHAR16 *kernelFileName, EFI_VIRTU
 	Print(L"Searching for kernel file...\n");
 	status = uefi_call_wrapper(rootSystemVolime->Open, 5, rootSystemVolime, &kernelImg, kernelFileName,
 							   EFI_FILE_MODE_READ, EFI_FILE_READ_ONLY);
+	if (EFI_ERROR(status))
+		return status;
 	Print(L"Kernel file opened...\n");
 	status = read_elf_identity(kernelImg, &elfIdentityBuffer);
 	if (EFI_ERROR(status))

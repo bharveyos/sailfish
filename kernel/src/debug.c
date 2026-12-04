@@ -93,12 +93,11 @@ void kerror(const char *str, ...)
 	va_end(args);
 }
 
-uint64_t system_memory_info(KERNEL_SETTINGS *settings, ...)
+uint64_t system_memory_info(KERNEL_SETTINGS *settings, int sys_info)
 {
 	uint8_t *mmap_start = (uint8_t *)settings->mmap_addr;
 	uint8_t *mmap_end = mmap_start + settings->mmap_size;
 	uint64_t pages = 0;
-	uint64_t conventional_mem = 0;
 
 	while (mmap_start < mmap_end)
 	{
@@ -108,7 +107,6 @@ uint64_t system_memory_info(KERNEL_SETTINGS *settings, ...)
 		{
 			case SF_EfiConventionalMemory:
 				pages += desc->NumberOfPages;
-				conventional_mem += desc->NumberOfPages;
 				break;
 			case SF_EfiLoaderCode:
 			case SF_EfiLoaderData:
@@ -123,12 +121,8 @@ uint64_t system_memory_info(KERNEL_SETTINGS *settings, ...)
 		mmap_start += settings->mmap_desc_size;
 	}
 
-	va_list args;
-	va_start(args);
-	int sys_info = va_arg(args, int);
 	if (sys_info)
 		print_system_memory(pages);
-	va_end(args);
 
 	return pages;
 }

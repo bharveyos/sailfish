@@ -26,7 +26,7 @@ DEBUG_SECTIONS := .debug_info .debug_abbrev .debug_loc .debug_aranges \
 	.debug_line .debug_macinfo .debug_str
 SECTIONS := .text .sdata .data .dynamic .dynsym .rel .rela .reloc
 
-SOURCES := file.c main.c mmap.c device.c framebuffer.c acpi.c serial.c elf.c
+SOURCES := file.c main.c mmap.c device.c framebuffer.c acpi.c serial.c elf.c cpu.c
 
 boot-image: main-efi debug-efi
 	dd if=/dev/zero of=$(IMG_DIR)/boot.img bs=512 count=93750

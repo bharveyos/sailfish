@@ -6,23 +6,22 @@ GLOBAL reload_segments;
 GLOBAL use_kgdt;
 
 use_kgdt:
-    CLI
+    cli
     lgdt [rdi]
     call reload_segments
-    sti
     ret
 
 reload_segments:
-    PUSH 0x08                 ; Push code segment to stack, 0x08 is a stand-in for your code segment
-    LEA RAX, [rel .reload_CS] ; Load address of .reload_CS into RAX
-    PUSH RAX                  ; Push this value to the stack
-    RETFQ                     ; Perform a far return, RETFQ or LRETQ depending on syntax
+    push 0x08                 ; Push code segment to stack, 0x08 is a stand-in for your code segment
+    lea rax, [rel .reload_CS] ; Load address of .reload_CS into RAX
+    psuh rax                  ; Push this value to the stack
+    retfq                     ; Perform a far return, RETFQ or LRETQ depending on syntax
 .reload_CS:
     ; Reload data segment registers
-    MOV   AX, 0x10 ; 0x10 is a stand-in for your data segment
-    MOV   DS, AX
-    MOV   ES, AX
-    MOV   FS, AX
-    MOV   GS, AX
-    MOV   SS, AX
-    RET
+    mov   ax, 0x10 ; 0x10 is a stand-in for your data segment
+    mov   ds, ax
+    mov   es, ax
+    mov   fs, ax
+    mov   gs, ax
+    mov   ss, ax
+    ret

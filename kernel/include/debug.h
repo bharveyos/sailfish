@@ -11,7 +11,7 @@
 #define SYS_INFO 1
 
 void	 kerror(const char *text, ...);
-uint64_t system_memory_info(KERNEL_SETTINGS *settings, ...);
+uint64_t system_memory_info(KERNEL_SETTINGS *settings, int sys_info);
 void	 print_system_memory(uint64_t pages);
 
 #endif
