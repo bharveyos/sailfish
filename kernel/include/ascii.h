@@ -1,6 +1,8 @@
 #ifndef ASCII_H
 #define ASCII_H
 
+#include "vga.h"
+#include <stdarg.h>
 #include <stdint.h>
 
 extern uint32_t *fb;

@@ -8,6 +8,7 @@
 #include "screen.h"
 #include "shell.h"
 #include "vga.h"
+#include "vmm.h"
 #include <stdint.h>
 
 uint32_t   *fb;
@@ -33,15 +34,19 @@ int kernel_main(KERNEL_SETTINGS *settings)
 	kprint("Total cpu cores: %d\n", settings->num_cores);
 	system_memory_info(settings, 1);
 	if (pmm_init(settings))
+	{
+		if (!vmm_init(settings))
+			kerror("VMM FAIL: could not install kernel page tables\n");
 		pmm_debug();
+	}
 	else
 		kerror("PMM FAIL: could not initialize from UEFI memory map\n");
 
-	if (keyboard_init())
-		shell_run();
-	else
-		kerror("PS/2 keyboard initialization failed\n");
+	// if (keyboard_init())
+	// 	shell_run();
+	// else
+	// 	kerror("PS/2 keyboard initialization failed\n");
 
 	for (;;)
-		__asm__ volatile("hlt");
+		asm volatile("hlt");
 }

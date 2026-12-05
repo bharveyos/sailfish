@@ -2,6 +2,7 @@
 #define PMM_H
 
 #include "boot.h"
+#include "debug.h"
 #include <stdatomic.h>
 #include <stddef.h>
 #include <stdint.h>

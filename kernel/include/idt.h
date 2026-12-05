@@ -1,6 +1,8 @@
 #ifndef IDT_H
 #define IDT_H
 
+#include "ascii.h"
+#include "memutils.h"
 #include <stdint.h>
 
 typedef struct

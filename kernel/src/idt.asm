@@ -16,6 +16,7 @@ isr_stub_%+%1:
 %endmacro
 
 extern exception_handler
+extern page_fault_handler
 isr_no_err_stub 0
 isr_no_err_stub 1
 isr_no_err_stub 2
@@ -30,7 +31,14 @@ isr_err_stub    10
 isr_err_stub    11
 isr_err_stub    12
 isr_err_stub    13
-isr_err_stub    14
+isr_stub_14:
+    mov rdi, cr2
+    mov rsi, [rsp]
+    mov rdx, [rsp + 8]
+    cld
+    and rsp, -16
+    call page_fault_handler
+    ud2
 isr_no_err_stub 15
 isr_no_err_stub 16
 isr_err_stub    17

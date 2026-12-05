@@ -1,7 +1,4 @@
 #include "ascii.h"
-#include "vga.h"
-#include <stdarg.h>
-#include <stdint.h>
 
 int		 kprint_y = 16;
 uint64_t kprint_x = 0;
